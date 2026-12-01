@@ -11,13 +11,13 @@ from prairielearn_e2e import PrairieLearnBackend
 COURSE_ROOT = Path(__file__).resolve().parents[2]
 QUESTION_ROOT = COURSE_ROOT / "questions" / "media" / "audio-limited"
 ELEMENT_HTML = """
-<pl-media-player
+<pl-audio-player
   file-name="demo.wav"
   max-plays="2"
   player-id="submission-test"
-></pl-media-player>
+></pl-audio-player>
 """
-PLAYBACK_COUNT_NAME = "_pl_media_player_plays_submission-test"
+PLAYBACK_COUNT_NAME = "_pl_audio_player_plays_submission-test"
 
 
 @pytest.fixture(scope="module")
@@ -121,7 +121,7 @@ def _render_submission(
 def _playback_count(document: lxml.html.HtmlElement) -> str:
     inputs = document.xpath(
         './/input[contains(concat(" ", normalize-space(@class), " "), '
-        '" pl-media-player-playback-count ")]'
+        '" pl-audio-player-playback-count ")]'
     )
     assert len(inputs) == 1
     return inputs[0].get("value")

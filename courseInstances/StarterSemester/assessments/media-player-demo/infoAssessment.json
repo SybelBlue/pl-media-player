@@ -1,9 +1,9 @@
 {
   "uuid": "c69ae9c1-d094-499d-9ab8-fca516e05371",
   "type": "Exam",
-  "title": "PL Media Player Demonstrations",
+  "title": "PL Audio Player Demonstrations",
   "set": "Quiz",
-  "module": "Media Player",
+  "module": "Audio Player",
   "allowAccess": [],
   "number": "1",
   "zones": [
@@ -22,19 +22,7 @@
           "points": 1
         },
         {
-          "id": "media/video-basic",
-          "points": 1
-        },
-        {
-          "id": "media/video-limited",
-          "points": 1
-        },
-        {
           "id": "media/external-audio",
-          "points": 1
-        },
-        {
-          "id": "media/youtube",
           "points": 1
         },
         {

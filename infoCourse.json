@@ -1,6 +1,6 @@
 {
   "name": "OER3XX",
-  "title": "Demo Course for pl-media-player",
+  "title": "Demo Course for pl-audio-player",
   "assessmentSets": [
     {
       "abbreviation": "Q",
@@ -11,9 +11,9 @@
   ],
   "topics": [
     {
-      "name": "Media Player",
+      "name": "Audio Player",
       "color": "blue3",
-      "description": "Demonstrations of the pl-media-player custom element"
+      "description": "Demonstrations of the pl-audio-player custom element"
     }
   ],
   "tags": [

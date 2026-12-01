@@ -1,14 +1,14 @@
 <pl-question-panel>
   <h2>Reload-safe playback counts</h2>
   <pl-code language="html">
-&lt;pl-media-player
+    &lt;pl-audio-player
     file-name="demo.wav"
     max-plays="2"
     player-id="persistent-prompt"&gt;
-&lt;/pl-media-player&gt;
+    &lt;/pl-audio-player&gt;
   </pl-code>
-  <pl-media-player file-name="demo.wav" max-plays="2" player-id="persistent-prompt">
-  </pl-media-player>
+  <pl-audio-player file-name="demo.wav" max-plays="2" player-id="persistent-prompt">
+  </pl-audio-player>
   <p>
     <strong>Try it:</strong> Start playback, then reload or leave and return. The consumed attempt
     remains consumed. Choosing <strong>New variant</strong> starts a fresh playback budget.

@@ -1914,9 +1914,9 @@
       ]
     },
     {
-      "name": "pl-media-player",
+      "name": "pl-audio-player",
       "display": "block",
-      "schema": "./elements/pl-media-player/schemas/pl-media-player.json"
+      "schema": "./elements/pl-audio-player/schemas/pl-audio-player.json"
     },
     {
       "name": "clickable-image"

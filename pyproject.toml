@@ -3,8 +3,8 @@ requires = ["setuptools>=69"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "pl-media-player"
-version = "0.1.0"
+name = "pl-audio-player"
+version = "0.2.0"
 requires-python = ">=3.13"
 dependencies = ["numpy", "sympy==1.14.0", "chevron==0.14.0"]
 
