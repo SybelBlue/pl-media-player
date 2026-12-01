@@ -1,10 +1,10 @@
 version = 2
-history_source = "elements/pl-media-player"
+history_source = "elements/pl-audio-player"
 source_branch = "main"
 target_branch = "release"
 
 [[include]]
-source = "elements/pl-media-player"
+source = "elements/pl-audio-player"
 destination = "."
 
 [[include]]

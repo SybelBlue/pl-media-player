@@ -1,22 +1,22 @@
 <pl-question-panel>
   <h2>One uninterrupted playback</h2>
   <pl-code language="html">
-&lt;pl-media-player
+    &lt;pl-audio-player
     file-name="demo.wav"
     max-plays="1"
     allow-pause="false"
     allow-seeking="false"
     player-id="uninterrupted"&gt;
-&lt;/pl-media-player&gt;
+    &lt;/pl-audio-player&gt;
   </pl-code>
-  <pl-media-player
+  <pl-audio-player
     file-name="demo.wav"
     max-plays="1"
     allow-pause="false"
     allow-seeking="false"
     player-id="uninterrupted"
   >
-  </pl-media-player>
+  </pl-audio-player>
   <p>
     <strong>Expected behavior:</strong> The first start consumes the only attempt. The player tries
     to resume immediately if paused and restores the current position if a seek is attempted.

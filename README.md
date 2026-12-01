@@ -1,6 +1,6 @@
-# PL Media Player
+# PL Audio Player
 
-`pl-media-player` is a reusable PrairieLearn course element for audio and video prompts. It can
+`pl-audio-player` is a reusable PrairieLearn course element for audio prompts. It can
 limit playback sessions, control pausing, seeking, and muting, remember playback and volume state
 in the browser, and select media from a question directory when a variant is prepared.
 
@@ -10,7 +10,7 @@ distribution.
 
 ## Features
 
-- Accessible audio and video controls with native HTML media playback.
+- Accessible audio controls with native HTML audio playback.
 - Unlimited playback or a positive `max-plays` session budget.
 - A three-tone volume check before limited playback.
 - Pause/resume within one session without double-counting.
@@ -20,7 +20,7 @@ distribution.
 - Optional remaining-attempt display and clear exhaustion feedback.
 - Reload-safe playback counts backed by browser storage and submitted inputs.
 - Explicit question-local or course-local files.
-- External media from HTTP(S) URLs, including embedded YouTube videos.
+- External audio from direct HTTP(S) URLs with supported audio extensions.
 - Manifest-free random selection from a directory during `prepare()`.
 - Independent state for multiple players in one question.
 
@@ -36,41 +36,65 @@ generated `release` branch directly into the course element directory:
 ```sh
 uv add --dev pl_vendor
 uv run pl-vendor add \
-  pl-media-player \
+  pl-audio-player \
   https://github.com/SybelBlue/pl-media-player.git \
-  elements/pl-media-player \
+  elements/pl-audio-player \
   --branch release
 uv run pl-vendor check installed
 ```
 
-Replace the example URL after this repository has a public GitHub remote. Commit the consumer's
-`pyproject.toml`, `plvendor-lock.yaml`, and generated `elements/pl-media-player` tree together.
-Use `uv run pl-vendor update pl-media-player` to advance to a newer release-branch commit.
+The repository URL remains `SybelBlue/pl-media-player` after the element rename. Commit the consumer's
+`pyproject.toml`, `plvendor-lock.yaml`, and generated `elements/pl-audio-player` tree together.
+Use `uv run pl-vendor update pl-audio-player` to advance to a newer release-branch commit.
 
-For a manual installation, copy `elements/pl-media-player` into the `elements` directory of a
+For a manual installation, copy `elements/pl-audio-player` into the `elements` directory of a
 PrairieLearn course.
+
+## Migrating from `pl-media-player`
+
+Version 0.2.0 renames the element to `pl-audio-player` and removes video and YouTube support.
+The `release` branch now distributes the audio-only element. Courses that still need the old element
+should retain their existing vendor lock and element files. The last release before this change is
+[`54a0ce1185a215197b2eca359e6a270807476eb3`](https://github.com/SybelBlue/pl-media-player/commit/54a0ce1185a215197b2eca359e6a270807476eb3).
+
+To migrate a course:
+
+1. Add `pl-audio-player` into `elements/pl-audio-player` using the installation command above.
+2. Replace all `<pl-media-player>` and `</pl-media-player>` tags with the new name, and remove
+   `media-type` attributes. Keep the existing `player-id` values and playback options.
+3. Replace any video, YouTube, or extensionless source with a supported audio file or direct audio
+   URL. Remove those sources from random discovery filters as well.
+4. Once no questions use the old element, remove its `pl-media-player` vendor configuration,
+   corresponding lock entry, and `elements/pl-media-player` directory. Keep the new element's
+   configuration, lock entry, and files together in the same course commit.
+5. Regenerate affected question variants before learners use the updated questions.
+
+Prepared selections, submitted playback counts, browser playback budgets, and volume preferences use
+new audio-specific keys. They do not migrate from the old element; playback starts with a fresh budget
+and default volume. Deploy the rename between assessment attempts rather than during an active one.
+There is no legacy tag alias.
 
 ## Usage
 
-Every `pl-media-player` requires a `player-id` that is unique within the question. The ID namespaces
+Every `pl-audio-player` requires a `player-id` that is unique within the question. The ID namespaces
 the element's submitted playback count and any browser-local persistence.
 
 Basic audio:
 
 ```html
-<pl-media-player file-name="conversation.wav" player-id="conversation"></pl-media-player>
+<pl-audio-player file-name="conversation.wav" player-id="conversation"></pl-audio-player>
 ```
 
 Two allowed sessions, with pause/resume but no seeking:
 
 ```html
-<pl-media-player
+<pl-audio-player
   allow-pause="true"
   allow-seeking="false"
   file-name="conversation.mp3"
   max-plays="2"
   player-id="conversation"
-></pl-media-player>
+></pl-audio-player>
 ```
 
 Players with `max-plays` prevent muting and zero volume by default. They also show a test-sound
@@ -78,78 +102,60 @@ button that plays three tones at increasing volume without using a playback atte
 muting behavior when needed:
 
 ```html
-<pl-media-player
+<pl-audio-player
   allow-muting="true"
   file-name="conversation.mp3"
   max-plays="2"
   player-id="conversation"
-></pl-media-player>
+></pl-audio-player>
 ```
 
 Playback limits are automatically persisted across reloads of the current question page:
 
 ```html
-<pl-media-player
+<pl-audio-player
   file-name="conversation.mp3"
   max-plays="2"
   player-id="listening-prompt"
-></pl-media-player>
+></pl-audio-player>
 ```
 
 Random direct child of a question-local directory:
 
 ```html
-<pl-media-player
+<pl-audio-player
   directory="clientFilesQuestion"
   extensions="mp3, wav"
   max-plays="2"
   player-id="random-prompt"
   randomize="true"
   source-directory="listening/unit-01"
-></pl-media-player>
+></pl-audio-player>
 ```
 
 Course-local media is also supported:
 
 ```html
-<pl-media-player
+<pl-audio-player
   directory="clientFilesCourse"
   file-name="shared/listening-prompt.mp3"
   player-id="shared-prompt"
-></pl-media-player>
+></pl-audio-player>
 ```
 
-External media can be loaded from an absolute HTTP(S) URL:
+External audio can be loaded from an absolute HTTP(S) URL:
 
 ```html
-<pl-media-player
+<pl-audio-player
   player-id="external-prompt"
   url="https://cdn.example.com/listening-prompt.mp3"
-></pl-media-player>
+></pl-audio-player>
 ```
 
-For extensionless URLs and streaming endpoints, specify the media family explicitly:
-
-```html
-<pl-media-player
-  media-type="video"
-  player-id="stream"
-  url="https://media.example.com/playback?id=example"
-></pl-media-player>
-```
-
-YouTube watch, share, Shorts, live, and embed URLs are converted to an HTTPS embed:
-
-```html
-<pl-media-player
-  player-id="video"
-  url="https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-></pl-media-player>
-```
-
-A YouTube URL cannot be combined with attributes other than the required `player-id`. Playback
-budgets, persistence, and the native pause, seek, and mute restrictions do not apply inside the
-YouTube iframe.
+The decoded URL path must end with a supported audio extension. Query strings and fragments do not
+affect extension validation, so signed URLs such as `prompt.mp3?token=example` are supported.
+Extensionless endpoints, video formats, and YouTube URLs are rejected. The `media-type` attribute
+has been removed.
 
 Publicly shared PrairieLearn questions should use `clientFilesQuestion`: shared questions cannot
 depend on the source course's `clientFilesCourse`.
@@ -159,7 +165,7 @@ depend on the source course's `clientFilesCourse`.
 | Attribute                    | Default               | Description                                                                          |
 | ---------------------------- | --------------------- | ------------------------------------------------------------------------------------ |
 | `file-name`                  | —                     | Explicit POSIX-relative path below the selected client-files root.                   |
-| `url`                        | —                     | Absolute HTTP(S) media or YouTube URL; mutually exclusive with other source options. |
+| `url`                        | —                     | Absolute HTTP(S) audio URL with a supported extension; exclusive with other sources. |
 | `directory`                  | `clientFilesQuestion` | `clientFilesQuestion` or `clientFilesCourse`.                                        |
 | `source-directory`           | —                     | Direct-child discovery directory used with `randomize="true"`.                       |
 | `randomize`                  | `false`               | Select and persist one eligible file during variant preparation.                     |
@@ -169,13 +175,16 @@ depend on the source course's `clientFilesCourse`.
 | `allow-pause`                | `true`                | Permit pausing and resuming the active session.                                      |
 | `allow-seeking`              | `true`                | Permit moving within the active session.                                             |
 | `show-remaining`             | `true`                | Show the remaining session count or the unlimited label.                             |
-| `media-type`                 | `auto`                | `auto`, `audio`, or `video`; required for URLs without a recognized extension.       |
 | `extensions`                 | supported formats     | Comma-separated discovery filter; only valid with random selection.                  |
 | `player-id`                  | required              | Unique namespace for submitted playback state and browser-local persistence.         |
 
-Supported extension families are WAV, MP3, Ogg audio, AAC/M4A, FLAC, MP4/M4V, WebM, Ogg video,
-and QuickTime MOV. Actual codec playback depends on the student's browser and operating system;
-MP3/WAV for audio and H.264 MP4/M4V for video have the broadest practical support.
+Supported extensions are `.aac`, `.flac`, `.m4a`, `.mp3`, `.oga`, `.ogg`, and `.wav`, matched
+case-insensitively. Discovery skips files with other extensions; an explicit unsupported file or
+discovery filter produces an author-facing error. Actual codec playback depends on the student's
+browser and operating system. MP3 and WAV are practical defaults.
+
+Validation checks file names and URL paths. It does not inspect media contents, fetch remote files
+server-side, or transcode recordings. Authors must supply audio files with accurate extensions.
 
 ## Playback semantics
 
@@ -188,10 +197,10 @@ While a limited playback session is active, PrairieLearn treats the question for
 leaving the page triggers its unsaved-changes warning. The form becomes clean again when playback
 reaches the end, unless another answer has changed.
 
-By default, starting a native audio or video player pauses other active `pl-media-player` instances
+By default, starting an audio player pauses other active `pl-audio-player` instances
 on the page. If a conflicting player has `allow-pause="false"`, the new playback is blocked without
 using an attempt. Simultaneous playback is allowed only when every involved player sets
-`allow-overlapping-playback="true"`. YouTube embeds are outside this coordination.
+`allow-overlapping-playback="true"`.
 
 The consumed count is written to both a submitted hidden input and browser storage. On
 initialization, the greater of those counts wins. The input carries progress through Save and Save
@@ -202,7 +211,7 @@ preview creates a new server variant, while an explicit New variant navigation s
 identity and budget. If local storage is unavailable, the input still carries progress through
 submissions and playback continues with in-memory limits without an uncaught error.
 
-Volume is saved as a learner preference shared by all `pl-media-player` instances on the same
+Volume is saved as a learner preference shared by all `pl-audio-player` instances on the same
 origin. A change updates other players already initialized on the page and is restored on later page
 loads. Numeric volume is remembered, including zero, but the native muted state is not. When a
 player disallows muting, it uses the last positive saved volume instead of a saved zero without
@@ -242,16 +251,16 @@ def generate(data):
 ```
 
 ```html
-<pl-media-player
+<pl-audio-player
   file-name="{{params.selected_clip}}"
   max-plays="2"
   player-id="direction-prompt"
-></pl-media-player>
+></pl-audio-player>
 <pl-string-input answers-name="direction"></pl-string-input>
 ```
 
 The demonstration course includes both selection patterns, multiple players, a reload-safe player,
-basic and limited videos, direct external audio, a YouTube embed, and a representative
+direct external audio, and a representative
 language-listening question. Local-media demos keep their files in their own `clientFilesQuestion`
 directories so they remain copyable through PrairieLearn content sharing.
 

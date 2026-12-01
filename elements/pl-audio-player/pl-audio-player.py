@@ -6,7 +6,7 @@ import re
 from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path, PurePosixPath
-from urllib.parse import parse_qs, quote, unquote, urlsplit
+from urllib.parse import quote, unquote, urlsplit
 
 import chevron
 import lxml.html
@@ -16,12 +16,6 @@ import prairielearn as pl
 class Directory(Enum):
     CLIENT_FILES_QUESTION = "clientFilesQuestion"
     CLIENT_FILES_COURSE = "clientFilesCourse"
-
-
-class MediaType(Enum):
-    AUTO = "auto"
-    AUDIO = "audio"
-    VIDEO = "video"
 
 
 DIRECTORY_PATH_OPTIONS = {
@@ -35,8 +29,6 @@ DIRECTORY_URL_OPTIONS = {
 }
 
 AUDIO_EXTENSIONS = frozenset({".aac", ".flac", ".m4a", ".mp3", ".oga", ".ogg", ".wav"})
-VIDEO_EXTENSIONS = frozenset({".m4v", ".mov", ".mp4", ".ogv", ".webm"})
-SUPPORTED_EXTENSIONS = AUDIO_EXTENSIONS | VIDEO_EXTENSIONS
 
 MIME_TYPES = {
     ".aac": "audio/aac",
@@ -46,17 +38,11 @@ MIME_TYPES = {
     ".oga": "audio/ogg",
     ".ogg": "audio/ogg",
     ".wav": "audio/wav",
-    ".m4v": "video/mp4",
-    ".mov": "video/quicktime",
-    ".mp4": "video/mp4",
-    ".ogv": "video/ogg",
-    ".webm": "video/webm",
 }
 
-PARAMS_KEY = "_pl_media_player"
-PLAYBACK_COUNT_NAME_PREFIX = "_pl_media_player_plays_"
+PARAMS_KEY = "_pl_audio_player"
+PLAYBACK_COUNT_NAME_PREFIX = "_pl_audio_player_plays_"
 PLAYER_ID_PATTERN = re.compile(r"^[A-Za-z][A-Za-z0-9_-]*$")
-YOUTUBE_VIDEO_ID_PATTERN = re.compile(r"^[A-Za-z0-9_-]+$")
 OPTIONAL_ATTRIBUTES = [
     "allow-muting",
     "allow-overlapping-playback",
@@ -66,7 +52,6 @@ OPTIONAL_ATTRIBUTES = [
     "extensions",
     "file-name",
     "max-plays",
-    "media-type",
     "randomize",
     "show-remaining",
     "source-directory",
@@ -88,17 +73,6 @@ def _directory(element: lxml.html.HtmlElement) -> Directory:
         choices = ", ".join(item.value for item in Directory)
         raise ValueError(
             f'Invalid directory "{value}"; expected one of: {choices}.'
-        ) from exc
-
-
-def _media_type(element: lxml.html.HtmlElement) -> MediaType:
-    value = pl.get_string_attrib(element, "media-type", MediaType.AUTO.value)
-    try:
-        return MediaType(value)
-    except ValueError as exc:
-        choices = ", ".join(item.value for item in MediaType)
-        raise ValueError(
-            f'Invalid media-type "{value}"; expected one of: {choices}.'
         ) from exc
 
 
@@ -169,18 +143,12 @@ def _parse_extensions(element: lxml.html.HtmlElement) -> frozenset[str] | None:
     return frozenset(values)
 
 
-def _infer_media_type(file_name: str, requested: MediaType) -> MediaType:
-    extension = PurePosixPath(file_name).suffix.lower()
-    if extension not in SUPPORTED_EXTENSIONS:
+def _validate_audio_extension(extension: str, *, attribute: str, value: str) -> None:
+    if extension not in AUDIO_EXTENSIONS:
         raise ValueError(
-            f'Unsupported media extension "{extension or "(none)"}" in file-name "{file_name}".'
+            f'Unsupported audio extension "{extension or "(none)"}" in {attribute} '
+            f'"{value}". Use a supported audio file extension.'
         )
-    inferred = MediaType.AUDIO if extension in AUDIO_EXTENSIONS else MediaType.VIDEO
-    if requested is not MediaType.AUTO and requested is not inferred:
-        raise ValueError(
-            f'file-name "{file_name}" is {inferred.value} media, not {requested.value} media.'
-        )
-    return inferred
 
 
 def _validate_url(url: str) -> None:
@@ -194,58 +162,18 @@ def _validate_url(url: str) -> None:
         raise ValueError("url must be a valid absolute HTTP(S) URL.") from exc
     if parsed.scheme not in {"http", "https"} or hostname is None:
         raise ValueError("url must be a valid absolute HTTP(S) URL.")
+    hostname = hostname.lower().rstrip(".")
+    if any(
+        hostname == domain or hostname.endswith(f".{domain}")
+        for domain in ("youtube.com", "youtube-nocookie.com", "youtu.be")
+    ):
+        raise ValueError("YouTube URLs are not supported; use a direct audio URL.")
+    _validate_audio_extension(_url_extension(url), attribute="url", value=url)
 
 
 def _url_extension(url: str) -> str:
-    return PurePosixPath(unquote(urlsplit(url).path)).suffix.lower()
-
-
-def _youtube_embed_url(url: str) -> str | None:
-    parsed = urlsplit(url)
-    hostname = parsed.hostname
-    if hostname is None:
-        return None
-    hostname = hostname.lower()
-    youtube_host = hostname == "youtube.com" or hostname.endswith(".youtube.com")
-    youtube_host = youtube_host or hostname == "youtube-nocookie.com"
-    youtube_host = youtube_host or hostname.endswith(".youtube-nocookie.com")
-    short_host = hostname == "youtu.be" or hostname.endswith(".youtu.be")
-    if not youtube_host and not short_host:
-        return None
-
-    parts = [part for part in parsed.path.split("/") if part]
-    video_id = None
-    if short_host and parts:
-        video_id = parts[0]
-    elif youtube_host:
-        if parsed.path.rstrip("/") == "/watch":
-            video_id = next(iter(parse_qs(parsed.query).get("v", [])), None)
-        elif len(parts) >= 2 and parts[0] in {"embed", "live", "shorts", "v"}:
-            video_id = parts[1]
-
-    if video_id is None or YOUTUBE_VIDEO_ID_PATTERN.fullmatch(video_id) is None:
-        raise ValueError(
-            "YouTube url must identify a video using a watch, share, shorts, live, "
-            "or embed URL."
-        )
-    return f"https://www.youtube.com/embed/{video_id}"
-
-
-def _infer_url_media_type(url: str, requested: MediaType) -> MediaType:
-    extension = _url_extension(url)
-    if extension in SUPPORTED_EXTENSIONS:
-        inferred = MediaType.AUDIO if extension in AUDIO_EXTENSIONS else MediaType.VIDEO
-        if requested is not MediaType.AUTO and requested is not inferred:
-            raise ValueError(
-                f'url "{url}" is {inferred.value} media, not {requested.value} media.'
-            )
-        return inferred
-    if requested is MediaType.AUTO:
-        raise ValueError(
-            f'Cannot infer the media type from url "{url}"; set media-type to audio '
-            "or video."
-        )
-    return requested
+    file_name = unquote(urlsplit(url).path).rsplit("/", 1)[-1]
+    return PurePosixPath(file_name).suffix.lower()
 
 
 def _max_plays(element: lxml.html.HtmlElement) -> int | None:
@@ -279,7 +207,6 @@ class Config:
     extensions: frozenset[str] | None
     file_name: str | None
     max_plays: int | None
-    media_type: MediaType
     player_id: str
     randomize: bool
     show_remaining: bool
@@ -298,13 +225,10 @@ class Config:
         if self.extensions is not None:
             if not self.extensions:
                 raise ValueError("extensions must contain at least one entry.")
-            unsupported = self.extensions - self.default_extensions
+            unsupported = self.extensions - AUDIO_EXTENSIONS
             if unsupported:
                 joined = ", ".join(sorted(unsupported))
-                raise ValueError(
-                    f"Unsupported extensions for media-type={self.media_type.value}: "
-                    f"{joined}."
-                )
+                raise ValueError(f"Unsupported audio extensions: {joined}.")
 
         if self.file_name is not None:
             if (
@@ -318,7 +242,11 @@ class Config:
                     "randomize=true, or extensions."
                 )
             _relative_path(self.file_name, attribute="file-name")
-            _infer_media_type(self.file_name, self.media_type)
+            _validate_audio_extension(
+                PurePosixPath(self.file_name).suffix.lower(),
+                attribute="file-name",
+                value=self.file_name,
+            )
         elif self.url is not None:
             if (
                 self.source_directory is not None
@@ -330,8 +258,6 @@ class Config:
                     "or extensions."
                 )
             _validate_url(self.url)
-            if _youtube_embed_url(self.url) is None:
-                _infer_url_media_type(self.url, self.media_type)
         else:
             if not self.randomize or self.source_directory is None:
                 raise ValueError(
@@ -350,22 +276,7 @@ class Config:
             optional_attribs=OPTIONAL_ATTRIBUTES,
         )
         url = pl.get_string_attrib(element, "url", None)
-        if url is not None:
-            _validate_url(url)
-            if _youtube_embed_url(url) is not None:
-                conflicts = [
-                    attribute
-                    for attribute in OPTIONAL_ATTRIBUTES
-                    if attribute != "url" and pl.has_attrib(element, attribute)
-                ]
-                if conflicts:
-                    raise ValueError(
-                        "A YouTube url cannot be combined with other attributes: "
-                        f"{', '.join(conflicts)}."
-                    )
-
         directory = _directory(element)
-        media_type = _media_type(element)
         max_plays = _max_plays(element)
         return cls(
             allow_muting=_allow_muting(element, max_plays),
@@ -378,7 +289,6 @@ class Config:
             extensions=_parse_extensions(element),
             file_name=pl.get_string_attrib(element, "file-name", None),
             max_plays=max_plays,
-            media_type=media_type,
             player_id=_player_id(element),
             randomize=pl.get_boolean_attrib(element, "randomize", False),
             show_remaining=pl.get_boolean_attrib(element, "show-remaining", True),
@@ -387,16 +297,8 @@ class Config:
         )
 
     @property
-    def default_extensions(self) -> frozenset[str]:
-        if self.media_type is MediaType.AUDIO:
-            return AUDIO_EXTENSIONS
-        if self.media_type is MediaType.VIDEO:
-            return VIDEO_EXTENSIONS
-        return SUPPORTED_EXTENSIONS
-
-    @property
     def discovery_extensions(self) -> frozenset[str]:
-        return self.extensions or self.default_extensions
+        return self.extensions or AUDIO_EXTENSIONS
 
     def to_client_dict(self, variant_id: str) -> dict[str, bool | int | str | None]:
         return {
@@ -457,7 +359,7 @@ def _select_file(
     candidates.sort()
     if not candidates:
         raise ValueError(
-            f"No supported media files found in "
+            f"No supported audio files found in "
             f'"{config.directory.value}/{config.source_directory}".'
         )
 
@@ -489,27 +391,16 @@ def prepare(element_html: str, data: pl.QuestionData) -> None:
     if config.player_id in state:
         raise ValueError(
             f'Duplicate player-id "{config.player_id}". '
-            "Each pl-media-player needs a unique identity."
+            "Each pl-audio-player needs a unique identity."
         )
 
     if config.url is not None:
-        youtube_embed_url = _youtube_embed_url(config.url)
-        if youtube_embed_url is not None:
-            state[config.player_id] = {"youtube_embed_url": youtube_embed_url}
-        else:
-            state[config.player_id] = {
-                "media_type": _infer_url_media_type(
-                    config.url, config.media_type
-                ).value,
-                "url": config.url,
-            }
+        state[config.player_id] = {"url": config.url}
     else:
         file_name = _select_file(config, data)
-        resolved_media_type = _infer_media_type(file_name, config.media_type)
         state[config.player_id] = {
             "directory": config.directory.value,
             "file_name": file_name,
-            "media_type": resolved_media_type.value,
         }
 
 
@@ -534,34 +425,23 @@ def render(element_html: str, data: pl.QuestionData) -> str:
     state = data["params"].get(PARAMS_KEY, {})
     if not isinstance(state, dict) or config.player_id not in state:
         raise ValueError(
-            f'No prepared media selection exists for player-id "{config.player_id}". '
+            f'No prepared audio selection exists for player-id "{config.player_id}". '
             "Regenerate the question variant."
         )
     selection = state[config.player_id]
-    youtube = "youtube_embed_url" in selection
-    media_type = None
-    extension = ""
-    if youtube:
-        src = selection["youtube_embed_url"]
+    if "url" in selection:
+        src = selection["url"]
+        extension = _url_extension(src)
     else:
-        media_type = MediaType(selection["media_type"])
-        if "url" in selection:
-            src = selection["url"]
-            extension = _url_extension(src)
-        else:
-            directory = Directory(selection["directory"])
-            file_name = selection["file_name"]
-            base_url = str(data["options"][DIRECTORY_URL_OPTIONS[directory]]).rstrip(
-                "/"
-            )
-            src = f"{base_url}/{_url_path(file_name)}"
-            extension = PurePosixPath(file_name).suffix.lower()
+        directory = Directory(selection["directory"])
+        file_name = selection["file_name"]
+        base_url = str(data["options"][DIRECTORY_URL_OPTIONS[directory]]).rstrip("/")
+        src = f"{base_url}/{_url_path(file_name)}"
+        extension = PurePosixPath(file_name).suffix.lower()
     dom_id = pl.get_uuid()
     variant_id = str(data["options"].get("variant_id", data["variant_seed"]))
     client_config = config.to_client_dict(variant_id)
-    client_config["externalAudio"] = (
-        media_type is MediaType.AUDIO and "url" in selection
-    )
+    client_config["externalAudio"] = "url" in selection
     if data["manual_grading"]:
         client_config.update(
             {
@@ -576,13 +456,12 @@ def render(element_html: str, data: pl.QuestionData) -> str:
 
     plays_used = _submitted_playback_count(data, config.player_id)
     params = {
-        "audio": media_type is MediaType.AUDIO,
         "config_json": json.dumps(client_config, separators=(",", ":")),
         "dom_id": dom_id,
         "grading_play_count": (
-            f"Student played this media {plays_used} "
+            f"Student played this audio {plays_used} "
             f"{'time' if plays_used == 1 else 'times'}."
-            if data["manual_grading"] and not youtube
+            if data["manual_grading"]
             else None
         ),
         "limited_playback": client_config["maxPlays"] is not None,
@@ -591,10 +470,8 @@ def render(element_html: str, data: pl.QuestionData) -> str:
         "plays_used": plays_used,
         "show_remaining": client_config["showRemaining"],
         "src": src,
-        "video": media_type is MediaType.VIDEO,
-        "youtube": youtube,
     }
     template = (
-        Path(__file__).with_name("pl-media-player.mustache").read_text(encoding="utf-8")
+        Path(__file__).with_name("pl-audio-player.mustache").read_text(encoding="utf-8")
     )
     return chevron.render(template, params).strip()

@@ -4,11 +4,11 @@ import { test } from 'node:test';
 import vm from 'node:vm';
 
 const PLAYER_SOURCE = await readFile(
-  new URL('../../elements/pl-media-player/pl-media-player.js', import.meta.url),
+  new URL('../../elements/pl-audio-player/pl-audio-player.js', import.meta.url),
   'utf8',
 );
 const PLAYER_TEMPLATE_SOURCE = await readFile(
-  new URL('../../elements/pl-media-player/pl-media-player.mustache', import.meta.url),
+  new URL('../../elements/pl-audio-player/pl-audio-player.mustache', import.meta.url),
   'utf8',
 );
 
@@ -170,7 +170,7 @@ class FakeContainer extends FakeElement {
     this.controls.hidden = true;
     this.playLock = new FakeElement();
     this.playButton = new FakeElement();
-    this.playButton.setAttribute('class', 'pl-media-player-play btn btn-outline-secondary btn-sm');
+    this.playButton.setAttribute('class', 'pl-audio-player-play btn btn-outline-secondary btn-sm');
     this.playTooltip = new FakeElement();
     this.seekLock = new FakeElement();
     this.seek = new FakeElement();
@@ -181,11 +181,11 @@ class FakeContainer extends FakeElement {
     this.testSoundButton = new FakeElement();
     this.testSoundButton.setAttribute(
       'class',
-      'pl-media-player-test-sound btn btn-outline-secondary btn-sm',
+      'pl-audio-player-test-sound btn btn-outline-secondary btn-sm',
     );
     this.muteLock = new FakeElement();
     this.muteButton = new FakeElement();
-    this.muteButton.setAttribute('class', 'pl-media-player-mute btn btn-outline-secondary btn-sm');
+    this.muteButton.setAttribute('class', 'pl-audio-player-mute btn btn-outline-secondary btn-sm');
     this.muteTooltip = new FakeElement();
     this.volume = new FakeElement();
     this.playbackCount = new FakeElement();
@@ -193,38 +193,38 @@ class FakeContainer extends FakeElement {
     this.playbackCount.setAttribute('data-skip-unload-check', 'true');
     this.playbackWarning = new FakeElement();
     this.playbackWarning.hidden = true;
-    this.playbackWarning.setAttribute('class', 'pl-media-player-playback-warning text-danger');
+    this.playbackWarning.setAttribute('class', 'pl-audio-player-playback-warning text-danger');
     this.remaining = new FakeElement();
-    this.remaining.setAttribute('class', 'pl-media-player-remaining text-muted');
+    this.remaining.setAttribute('class', 'pl-audio-player-remaining text-muted');
     this.status = new FakeElement();
-    this.setAttribute('data-pl-media-player-config', JSON.stringify(config));
+    this.setAttribute('data-pl-audio-player-config', JSON.stringify(config));
   }
 
   find(selector) {
-    if (selector === 'audio, video') return [this.media];
-    if (selector === '.pl-media-player-controls') return [this.controls];
-    if (selector === '.pl-media-player-play-lock') return [this.playLock];
-    if (selector === '.pl-media-player-play') return [this.playButton];
-    if (selector === '.pl-media-player-play-tooltip') return [this.playTooltip];
-    if (selector === '.pl-media-player-seek-lock') return [this.seekLock];
-    if (selector === '.pl-media-player-seek') return [this.seek];
-    if (selector === '.pl-media-player-seek-tooltip') return [this.seekTooltip];
-    if (selector === '.pl-media-player-time') return [this.time];
-    if (selector === '.pl-media-player-audio-buttons') return [this.audioButtons];
-    if (selector === '.pl-media-player-test-sound-control') {
+    if (selector === 'audio') return [this.media];
+    if (selector === '.pl-audio-player-controls') return [this.controls];
+    if (selector === '.pl-audio-player-play-lock') return [this.playLock];
+    if (selector === '.pl-audio-player-play') return [this.playButton];
+    if (selector === '.pl-audio-player-play-tooltip') return [this.playTooltip];
+    if (selector === '.pl-audio-player-seek-lock') return [this.seekLock];
+    if (selector === '.pl-audio-player-seek') return [this.seek];
+    if (selector === '.pl-audio-player-seek-tooltip') return [this.seekTooltip];
+    if (selector === '.pl-audio-player-time') return [this.time];
+    if (selector === '.pl-audio-player-audio-buttons') return [this.audioButtons];
+    if (selector === '.pl-audio-player-test-sound-control') {
       return this.config.maxPlays === null ? [] : [this.testSoundControl];
     }
-    if (selector === '.pl-media-player-test-sound') {
+    if (selector === '.pl-audio-player-test-sound') {
       return this.config.maxPlays === null ? [] : [this.testSoundButton];
     }
-    if (selector === '.pl-media-player-mute-lock') return [this.muteLock];
-    if (selector === '.pl-media-player-mute') return [this.muteButton];
-    if (selector === '.pl-media-player-mute-tooltip') return [this.muteTooltip];
-    if (selector === '.pl-media-player-volume') return [this.volume];
-    if (selector === '.pl-media-player-playback-count') return [this.playbackCount];
-    if (selector === '.pl-media-player-playback-warning') return [this.playbackWarning];
-    if (selector === '.pl-media-player-remaining') return [this.remaining];
-    if (selector === '.pl-media-player-status') return [this.status];
+    if (selector === '.pl-audio-player-mute-lock') return [this.muteLock];
+    if (selector === '.pl-audio-player-mute') return [this.muteButton];
+    if (selector === '.pl-audio-player-mute-tooltip') return [this.muteTooltip];
+    if (selector === '.pl-audio-player-volume') return [this.volume];
+    if (selector === '.pl-audio-player-playback-count') return [this.playbackCount];
+    if (selector === '.pl-audio-player-playback-warning') return [this.playbackWarning];
+    if (selector === '.pl-audio-player-remaining') return [this.remaining];
+    if (selector === '.pl-audio-player-status') return [this.status];
     return [];
   }
 }
@@ -392,7 +392,7 @@ function createJQuery(containers) {
       target();
       return collection([]);
     }
-    if (target === '[data-pl-media-player-config]') return collection(containers);
+    if (target === '[data-pl-audio-player-config]') return collection(containers);
     return collection(target == null ? [] : [target]);
   };
 }
@@ -433,13 +433,13 @@ function loadPlayers(
     localStorage: storage,
     ...globals,
   };
-  vm.runInNewContext(PLAYER_SOURCE, context, { filename: 'pl-media-player.js' });
+  vm.runInNewContext(PLAYER_SOURCE, context, { filename: 'pl-audio-player.js' });
   return context;
 }
 
 function playbackKey(history, overrides = {}) {
   const playerConfig = config(overrides);
-  return `pl-media-player:v2:${history.state.plMediaPlayerPageInstanceId}:${playerConfig.playerId}`;
+  return `pl-audio-player:v2:${history.state.plAudioPlayerPageInstanceId}:${playerConfig.playerId}`;
 }
 
 test('all tooltip popups use Bootstrap utility styling', () => {
@@ -565,7 +565,7 @@ test('an uninterruptible player prevents conflicting playback', () => {
   assert.equal(second.media.playCalls, 0);
   assert.equal(
     second.status.textContent,
-    'Another media player is playing and cannot be interrupted.',
+    'Another audio player is playing and cannot be interrupted.',
   );
 });
 
@@ -583,7 +583,7 @@ test('a conflicting native play event is stopped before using an attempt', () =>
   assert.equal(second.playbackCount.value, '0');
   assert.equal(
     second.status.textContent,
-    'Another media player is playing and cannot be interrupted.',
+    'Another audio player is playing and cannot be interrupted.',
   );
 });
 
@@ -730,13 +730,9 @@ test('the limited-playback test sound has three increasing levels and uses no at
 test('a missing Web Audio API hides the test sound and logs an error', () => {
   const player = container({ maxPlays: 1 });
   const errors = [];
-  loadPlayers(
-    [player],
-    new MemoryStorage(),
-    new MemoryHistory(),
-    new FakeDocument(),
-    { console: { error: (...args) => errors.push(args) } },
-  );
+  loadPlayers([player], new MemoryStorage(), new MemoryHistory(), new FakeDocument(), {
+    console: { error: (...args) => errors.push(args) },
+  });
 
   player.testSoundButton.emit('click');
 
@@ -902,7 +898,7 @@ test('PrairieLearn New variant navigation receives an independent playback budge
   loadPlayers([first], storage, history, document);
   first.media.emit('playing');
 
-  const firstPageId = history.state.plMediaPlayerPageInstanceId;
+  const firstPageId = history.state.plAudioPlayerPageInstanceId;
   document.click({
     closest(selector) {
       return selector === '.js-new-variant-button' ? this : null;
@@ -912,7 +908,7 @@ test('PrairieLearn New variant navigation receives an independent playback budge
   const nextVariant = container({ variantId: 'second' });
   loadPlayers([nextVariant], storage, history);
   assert.equal(nextVariant.remaining.textContent, '2 plays left.');
-  assert.notEqual(firstPageId, history.state.plMediaPlayerPageInstanceId);
+  assert.notEqual(firstPageId, history.state.plAudioPlayerPageInstanceId);
 });
 
 test('submitted playback input seeds and advances browser persistence', () => {
@@ -932,7 +928,7 @@ test('submitted playback input seeds and advances browser persistence', () => {
 
 test('browser persistence restores a count when the rendered input is stale', () => {
   const storage = new MemoryStorage();
-  const history = new MemoryHistory({ plMediaPlayerPageInstanceId: 'existing-page' });
+  const history = new MemoryHistory({ plAudioPlayerPageInstanceId: 'existing-page' });
   storage.setItem(playbackKey(history), JSON.stringify({ playsUsed: 1 }));
   const player = container({}, 0);
   loadPlayers([player], storage, history);
@@ -966,7 +962,7 @@ test('volume is cached across variants independently of playback persistence', (
   const next = container({ playerId: 'other', variantId: 'second' });
   loadPlayers([next], storage);
   assert.equal(next.media.volume, 0.35);
-  assert.deepEqual(JSON.parse(storage.getItem('pl-media-player:volume:v1')), {
+  assert.deepEqual(JSON.parse(storage.getItem('pl-audio-player:volume:v1')), {
     volume: 0.35,
     lastAudibleVolume: 0.35,
   });
@@ -995,7 +991,7 @@ test('restricted players reject mute and zero while preserving the cached prefer
   unrestricted.media.emit('volumechange');
 
   assert.equal(restricted.media.volume, 0.4);
-  assert.deepEqual(JSON.parse(storage.getItem('pl-media-player:volume:v1')), {
+  assert.deepEqual(JSON.parse(storage.getItem('pl-audio-player:volume:v1')), {
     volume: 0,
     lastAudibleVolume: 0.4,
   });
@@ -1027,13 +1023,13 @@ test('mute state is neither cached nor synchronized when muting is allowed', () 
 
   assert.equal(first.media.muted, true);
   assert.equal(second.media.muted, false);
-  assert.equal(storage.getItem('pl-media-player:volume:v1'), null);
+  assert.equal(storage.getItem('pl-audio-player:volume:v1'), null);
 });
 
 test('invalid cached volume is ignored and a missing audible value is repaired', () => {
   const invalidStorage = new MemoryStorage();
   invalidStorage.setItem(
-    'pl-media-player:volume:v1',
+    'pl-audio-player:volume:v1',
     JSON.stringify({ volume: 2, lastAudibleVolume: 0.5 }),
   );
   const invalid = container();
@@ -1041,7 +1037,7 @@ test('invalid cached volume is ignored and a missing audible value is repaired',
   assert.equal(invalid.media.volume, 1);
 
   const zeroStorage = new MemoryStorage();
-  zeroStorage.setItem('pl-media-player:volume:v1', JSON.stringify({ volume: 0 }));
+  zeroStorage.setItem('pl-audio-player:volume:v1', JSON.stringify({ volume: 0 }));
   const restricted = container({ allowMuting: false });
   loadPlayers([restricted], zeroStorage);
   assert.equal(restricted.media.volume, 1);
@@ -1055,7 +1051,7 @@ test('a loading failure before playing consumes no attempt', () => {
   player.media.emit('error');
 
   assert.equal(storage.getItem(playbackKey(history)), null);
-  assert.equal(player.status.textContent, 'Media failed to load; play not used.');
+  assert.equal(player.status.textContent, 'Audio failed to load; play not used.');
 });
 
 test('blocked localStorage does not crash playback', () => {
@@ -1081,14 +1077,14 @@ test('the implementation does not publish an application API globally', () => {
 
   assert.equal(Object.hasOwn(context, 'PLMediaPlayer'), false);
   assert.equal(Object.hasOwn(context, 'PlaybackBudget'), false);
-  assert.equal(Object.hasOwn(context, 'MediaPlayerController'), false);
+  assert.equal(Object.hasOwn(context, 'AudioPlayerController'), false);
   assert.equal(Object.hasOwn(context, 'initialize'), false);
 });
 
 test('jQuery initialization data prevents duplicate event handlers', () => {
   const player = container({ allowPause: false });
   const context = loadPlayers([player]);
-  vm.runInNewContext(PLAYER_SOURCE, context, { filename: 'pl-media-player.js' });
+  vm.runInNewContext(PLAYER_SOURCE, context, { filename: 'pl-audio-player.js' });
 
   player.media.emit('playing');
   player.media.emit('pause');

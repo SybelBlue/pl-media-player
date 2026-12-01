@@ -485,8 +485,8 @@ wheels = [
 ]
 
 [[package]]
-name = "pl-media-player"
-version = "0.1.0"
+name = "pl-audio-player"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "chevron" },

@@ -2,17 +2,17 @@
   <h2>Two independent players</h2>
   <p>Each player has its own DOM controller, counter, and stable persistence identity.</p>
   <pl-code language="html">
-&lt;pl-media-player file-name="first.wav" max-plays="1" player-id="first"&gt;
-&lt;/pl-media-player&gt;
-&lt;pl-media-player file-name="second.wav" max-plays="2" player-id="second"&gt;
-&lt;/pl-media-player&gt;
+    &lt;pl-audio-player file-name="first.wav" max-plays="1" player-id="first"&gt;
+    &lt;/pl-audio-player&gt;
+    &lt;pl-audio-player file-name="second.wav" max-plays="2" player-id="second"&gt;
+    &lt;/pl-audio-player&gt;
   </pl-code>
   <h3>First player: one attempt</h3>
-  <pl-media-player file-name="first.wav" max-plays="1" player-id="first">
-  </pl-media-player>
+  <pl-audio-player file-name="first.wav" max-plays="1" player-id="first">
+  </pl-audio-player>
   <h3>Second player: two attempts</h3>
-  <pl-media-player file-name="second.wav" max-plays="2" player-id="second">
-  </pl-media-player>
+  <pl-audio-player file-name="second.wav" max-plays="2" player-id="second">
+  </pl-audio-player>
 </pl-question-panel>
 
 <pl-checkbox answers-name="demo">

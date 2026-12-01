@@ -2,6 +2,11 @@
   "$schema": "http://json-schema.org/draft-04/schema#",
   "type": "object",
   "properties": {
+    "allow-muting": {
+      "default": "auto",
+      "type": "string",
+      "enum": ["auto", "true", "false"]
+    },
     "allow-overlapping-playback": {
       "default": "false",
       "type": "string",
@@ -35,11 +40,6 @@
       "type": "string",
       "format": "integer"
     },
-    "media-type": {
-      "default": "auto",
-      "type": "string",
-      "enum": ["auto", "audio", "video"]
-    },
     "player-id": {
       "pattern": "^[A-Za-z][A-Za-z0-9_-]*$",
       "type": "string"
@@ -63,8 +63,12 @@
   },
   "required": ["player-id"],
   "oneOf": [
-    { "required": ["file-name"] },
-    { "required": ["url"] },
+    {
+      "required": ["file-name"]
+    },
+    {
+      "required": ["url"]
+    },
     {
       "required": [
         "source-directory",

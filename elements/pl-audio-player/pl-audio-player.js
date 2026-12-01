@@ -1,9 +1,9 @@
 (($) => {
   'use strict';
 
-  const PLAYBACK_CONFLICT_MESSAGE = 'Another media player is playing and cannot be interrupted.';
-  const PAGE_INSTANCE_STATE_KEY = 'plMediaPlayerPageInstanceId';
-  const VOLUME_STORAGE_KEY = 'pl-media-player:volume:v1';
+  const PLAYBACK_CONFLICT_MESSAGE = 'Another audio player is playing and cannot be interrupted.';
+  const PAGE_INSTANCE_STATE_KEY = 'plAudioPlayerPageInstanceId';
+  const VOLUME_STORAGE_KEY = 'pl-audio-player:volume:v1';
   const TEST_TONE_LEVELS = [0.08, 0.16, 0.32];
   const TEST_TONE_DURATION = 0.2;
   const TEST_TONE_GAP = 0.08;
@@ -197,35 +197,33 @@
     }
   }
 
-  class MediaPlayerController {
+  class AudioPlayerController {
     constructor(container, config) {
       this.$container = $(container);
       this.config = config;
-      this.$media = this.$container.find('audio, video').first();
+      this.$media = this.$container.find('audio').first();
       this.media = this.$media[0];
-      this.$controls = this.$container.find('.pl-media-player-controls').first();
-      this.$playLock = this.$container.find('.pl-media-player-play-lock').first();
-      this.$playButton = this.$container.find('.pl-media-player-play').first();
-      this.$playTooltip = this.$container.find('.pl-media-player-play-tooltip').first();
-      this.$seekLock = this.$container.find('.pl-media-player-seek-lock').first();
-      this.$seek = this.$container.find('.pl-media-player-seek').first();
-      this.$seekTooltip = this.$container.find('.pl-media-player-seek-tooltip').first();
-      this.$time = this.$container.find('.pl-media-player-time').first();
-      this.$audioButtons = this.$container.find('.pl-media-player-audio-buttons').first();
-      this.$testSoundControl = this.$container
-        .find('.pl-media-player-test-sound-control')
-        .first();
-      this.$testSoundButton = this.$container.find('.pl-media-player-test-sound').first();
-      this.$muteLock = this.$container.find('.pl-media-player-mute-lock').first();
-      this.$muteButton = this.$container.find('.pl-media-player-mute').first();
-      this.$muteTooltip = this.$container.find('.pl-media-player-mute-tooltip').first();
-      this.$volume = this.$container.find('.pl-media-player-volume').first();
-      this.$playbackCount = this.$container.find('.pl-media-player-playback-count').first();
-      this.$playbackWarning = this.$container.find('.pl-media-player-playback-warning').first();
-      this.$remaining = this.$container.find('.pl-media-player-remaining').first();
-      this.$status = this.$container.find('.pl-media-player-status').first();
+      this.$controls = this.$container.find('.pl-audio-player-controls').first();
+      this.$playLock = this.$container.find('.pl-audio-player-play-lock').first();
+      this.$playButton = this.$container.find('.pl-audio-player-play').first();
+      this.$playTooltip = this.$container.find('.pl-audio-player-play-tooltip').first();
+      this.$seekLock = this.$container.find('.pl-audio-player-seek-lock').first();
+      this.$seek = this.$container.find('.pl-audio-player-seek').first();
+      this.$seekTooltip = this.$container.find('.pl-audio-player-seek-tooltip').first();
+      this.$time = this.$container.find('.pl-audio-player-time').first();
+      this.$audioButtons = this.$container.find('.pl-audio-player-audio-buttons').first();
+      this.$testSoundControl = this.$container.find('.pl-audio-player-test-sound-control').first();
+      this.$testSoundButton = this.$container.find('.pl-audio-player-test-sound').first();
+      this.$muteLock = this.$container.find('.pl-audio-player-mute-lock').first();
+      this.$muteButton = this.$container.find('.pl-audio-player-mute').first();
+      this.$muteTooltip = this.$container.find('.pl-audio-player-mute-tooltip').first();
+      this.$volume = this.$container.find('.pl-audio-player-volume').first();
+      this.$playbackCount = this.$container.find('.pl-audio-player-playback-count').first();
+      this.$playbackWarning = this.$container.find('.pl-audio-player-playback-warning').first();
+      this.$remaining = this.$container.find('.pl-audio-player-remaining').first();
+      this.$status = this.$container.find('.pl-audio-player-status').first();
       this.storage = this.#browserStorage();
-      this.playbackStorageKey = `pl-media-player:v2:${pageInstanceId(config.variantId)}:${config.playerId}`;
+      this.playbackStorageKey = `pl-audio-player:v2:${pageInstanceId(config.variantId)}:${config.playerId}`;
       this.volumePreferenceManager = volumePreferenceManager(this.storage);
       this.lastAllowedTime = 0;
       this.lastAudibleVolume = 1;
@@ -533,7 +531,7 @@
       if (this.testSoundPlaying) return;
       const AudioContextClass = globalThis.AudioContext ?? globalThis.webkitAudioContext;
       if (!AudioContextClass) {
-        this.#hideTestSound('pl-media-player test sound is not supported in this browser.');
+        this.#hideTestSound('pl-audio-player test sound is not supported in this browser.');
         return;
       }
 
@@ -583,7 +581,7 @@
       } catch (error) {
         oscillator?.disconnect();
         gain?.disconnect();
-        this.#hideTestSound('pl-media-player could not play the test sound.', error);
+        this.#hideTestSound('pl-audio-player could not play the test sound.', error);
       }
     }
 
@@ -730,9 +728,9 @@
     #onError() {
       this.#setLoading(false);
       if (!this.budget.sessionActive) {
-        this.#setStatus('Media failed to load; play not used.');
+        this.#setStatus('Audio failed to load; play not used.');
       } else {
-        this.#setStatus('Media stopped unexpectedly.');
+        this.#setStatus('Audio stopped unexpectedly.');
       }
       this.#renderState();
     }
@@ -741,16 +739,16 @@
   // initialize on load
   $(() => {
     bindPageInstanceReset();
-    $('[data-pl-media-player-config]').each((_index, container) => {
+    $('[data-pl-audio-player-config]').each((_index, container) => {
       const $container = $(container);
-      if ($container.data('pl-media-player-initialized')) return;
+      if ($container.data('pl-audio-player-initialized')) return;
       try {
-        const config = JSON.parse($container.attr('data-pl-media-player-config'));
-        new MediaPlayerController(container, config);
-        $container.data('pl-media-player-initialized', true);
+        const config = JSON.parse($container.attr('data-pl-audio-player-config'));
+        new AudioPlayerController(container, config);
+        $container.data('pl-audio-player-initialized', true);
       } catch (error) {
-        $container.find('.pl-media-player-status').first().text('Player failed to load.');
-        console.error('pl-media-player initialization failed', error);
+        $container.find('.pl-audio-player-status').first().text('Player failed to load.');
+        console.error('pl-audio-player initialization failed', error);
       }
     });
   });

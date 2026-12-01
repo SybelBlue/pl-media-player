@@ -6,7 +6,7 @@ on:
     branches:
       - main
     paths:
-      - elements/pl-media-player/**
+      - elements/pl-audio-player/**
       - LICENSE
       - README.md
       - release.toml
@@ -16,7 +16,7 @@ on:
       - .github/workflows/release.yml
 
 concurrency:
-  group: pl-media-player-release
+  group: pl-audio-player-release
   cancel-in-progress: false
 
 permissions:
