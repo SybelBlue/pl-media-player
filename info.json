@@ -1,0 +1,11 @@
+{
+  "controller": "pl-audio-player.py",
+  "dependencies": {
+    "elementScripts": [
+      "pl-audio-player.js"
+    ],
+    "elementStyles": [
+      "pl-audio-player.css"
+    ]
+  }
+}
