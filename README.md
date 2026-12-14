@@ -1,5 +1,10 @@
 # PL Audio Player
 
+**This repo was deprecated on 12/14/26, following the adoption of `pl-audio-player` into the built-in elements.**
+It is no longer maintained.
+
+----
+
 `pl-audio-player` is a reusable PrairieLearn course element for audio prompts. It can
 limit playback sessions, control pausing, seeking, and muting, remember playback and volume state
 in the browser, and select media from a question directory when a variant is prepared.
